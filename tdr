@@ -1,0 +1,887 @@
+--==============================================================
+-- The Depths of Reality - Interface Principal
+-- Versão: 1.0.0
+-- Descrição: UI moderna, minimalista e funcional
+--==============================================================
+
+-- Serviços
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local CoreGui = game:GetService("CoreGui")
+local RunService = game:GetService("RunService")
+
+local LocalPlayer = Players.LocalPlayer
+
+--==============================================================
+-- Configurações e Tema
+--==============================================================
+
+local Config = {
+    Theme = "Dark",
+    Transparency = 0.15,
+    Animations = true,
+    AnimationSpeed = 0.25,
+}
+
+local Themes = {
+    Dark = {
+        Background      = Color3.fromRGB(15, 15, 18),
+        Sidebar         = Color3.fromRGB(20, 20, 24),
+        Card            = Color3.fromRGB(26, 26, 32),
+        CardHover       = Color3.fromRGB(34, 34, 42),
+        Accent          = Color3.fromRGB(138, 43, 226),   -- Roxo
+        AccentDark      = Color3.fromRGB(90, 25, 150),
+        AccentSecondary = Color3.fromRGB(220, 40, 40),    -- Vermelho
+        Text            = Color3.fromRGB(240, 240, 245),
+        TextDim         = Color3.fromRGB(150, 150, 165),
+        Border          = Color3.fromRGB(45, 45, 55),
+        Success         = Color3.fromRGB(80, 200, 120),
+        Warning         = Color3.fromRGB(230, 180, 60),
+        Danger          = Color3.fromRGB(220, 70, 70),
+    },
+    Midnight = {
+        Background      = Color3.fromRGB(10, 10, 20),
+        Sidebar         = Color3.fromRGB(15, 15, 28),
+        Card            = Color3.fromRGB(22, 22, 38),
+        CardHover       = Color3.fromRGB(30, 30, 50),
+        Accent          = Color3.fromRGB(100, 100, 255),
+        AccentDark      = Color3.fromRGB(60, 60, 180),
+        AccentSecondary = Color3.fromRGB(200, 60, 120),
+        Text            = Color3.fromRGB(235, 235, 250),
+        TextDim         = Color3.fromRGB(140, 140, 175),
+        Border          = Color3.fromRGB(40, 40, 70),
+        Success         = Color3.fromRGB(90, 200, 130),
+        Warning         = Color3.fromRGB(230, 190, 70),
+        Danger          = Color3.fromRGB(230, 80, 80),
+    },
+    Crimson = {
+        Background      = Color3.fromRGB(18, 12, 14),
+        Sidebar         = Color3.fromRGB(24, 15, 18),
+        Card            = Color3.fromRGB(32, 20, 24),
+        CardHover       = Color3.fromRGB(42, 26, 30),
+        Accent          = Color3.fromRGB(200, 40, 60),
+        AccentDark      = Color3.fromRGB(140, 25, 40),
+        AccentSecondary = Color3.fromRGB(160, 60, 200),
+        Text            = Color3.fromRGB(250, 240, 242),
+        TextDim         = Color3.fromRGB(170, 140, 150),
+        Border          = Color3.fromRGB(60, 35, 42),
+        Success         = Color3.fromRGB(80, 200, 120),
+        Warning         = Color3.fromRGB(230, 180, 60),
+        Danger          = Color3.fromRGB(220, 70, 70),
+    },
+}
+
+local T = Themes[Config.Theme]
+
+--==============================================================
+-- Utilidades
+--==============================================================
+
+local function tween(obj, props, time, style, dir)
+    if not Config.Animations then
+        for k, v in pairs(props) do obj[k] = v end
+        return
+    end
+    local t = TweenService:Create(obj, TweenInfo.new(
+        time or Config.AnimationSpeed,
+        style or Enum.EasingStyle.Quad,
+        dir or Enum.EasingDirection.Out
+    ), props)
+    t:Play()
+    return t
+end
+
+local function createInstance(className, props)
+    local obj = Instance.new(className)
+    for k, v in pairs(props) do
+        if k ~= "Parent" then obj[k] = v end
+    end
+    if props.Parent then obj.Parent = props.Parent end
+    return obj
+end
+
+--==============================================================
+-- Criação da UI Principal
+--==============================================================
+
+-- Verifica se já existe
+local guiName = "TDOR_UI"
+local existing = CoreGui:FindFirstChild(guiName)
+if existing then existing:Destroy() end
+
+local ScreenGui = createInstance("ScreenGui", {
+    Name = guiName,
+    Parent = CoreGui,
+    ResetOnSpawn = false,
+    ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+    IgnoreGuiInset = true,
+})
+
+-- Container principal (janela)
+local MainFrame = createInstance("Frame", {
+    Name = "MainFrame",
+    Parent = ScreenGui,
+    BackgroundColor3 = T.Background,
+    BackgroundTransparency = Config.Transparency,
+    BorderSizePixel = 0,
+    Position = UDim2.new(0.5, -400, 0.5, -280),
+    Size = UDim2.new(0, 800, 0, 560),
+    ClipsDescendants = true,
+})
+
+createInstance("UICorner", { CornerRadius = UDim.new(0, 14), Parent = MainFrame })
+createInstance("UIStroke", {
+    Parent = MainFrame,
+    Color = T.Border,
+    Thickness = 1.5,
+    Transparency = 0.3,
+})
+
+-- Sombra
+local Shadow = createInstance("ImageLabel", {
+    Parent = MainFrame,
+    BackgroundTransparency = 1,
+    Position = UDim2.new(0, -20, 0, -20),
+    Size = UDim2.new(1, 40, 1, 40),
+    Image = "rbxassetid://6014261993",
+    ImageColor3 = Color3.new(0, 0, 0),
+    ImageTransparency = 0.55,
+    ScaleType = Enum.ScaleType.Slice,
+    SliceCenter = Rect.new(49, 49, 450, 450),
+    ZIndex = -1,
+})
+
+--==============================================================
+-- Sidebar
+--==============================================================
+
+local Sidebar = createInstance("Frame", {
+    Name = "Sidebar",
+    Parent = MainFrame,
+    BackgroundColor3 = T.Sidebar,
+    BackgroundTransparency = 0.05,
+    BorderSizePixel = 0,
+    Size = UDim2.new(0, 170, 1, 0),
+})
+
+createInstance("UICorner", { CornerRadius = UDim.new(0, 14), Parent = Sidebar })
+
+-- Máscara para cantos da sidebar
+local SidebarMask = createInstance("Frame", {
+    Parent = MainFrame,
+    BackgroundTransparency = 1,
+    Size = UDim2.new(0, 170, 1, 0),
+    ClipsDescendants = true,
+    ZIndex = 1,
+})
+
+-- Logo / Título
+local LogoFrame = createInstance("Frame", {
+    Parent = Sidebar,
+    BackgroundTransparency = 1,
+    Size = UDim2.new(1, 0, 0, 70),
+    Position = UDim2.new(0, 0, 0, 0),
+})
+
+createInstance("TextLabel", {
+    Parent = LogoFrame,
+    BackgroundTransparency = 1,
+    Size = UDim2.new(1, -20, 0, 26),
+    Position = UDim2.new(0, 20, 0, 20),
+    Font = Enum.Font.GothamBold,
+    Text = "THE DEPTHS",
+    TextColor3 = T.Text,
+    TextSize = 18,
+    TextXAlignment = Enum.TextXAlignment.Left,
+})
+
+createInstance("TextLabel", {
+    Parent = LogoFrame,
+    BackgroundTransparency = 1,
+    Size = UDim2.new(1, -20, 0, 14),
+    Position = UDim2.new(0, 20, 0, 44),
+    Font = Enum.Font.GothamMedium,
+    Text = "OF REALITY",
+    TextColor3 = T.Accent,
+    TextSize = 10,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    LetterSpacing = 1,
+})
+
+-- Linha divisória
+createInstance("Frame", {
+    Parent = LogoFrame,
+    BackgroundColor3 = T.Border,
+    BackgroundTransparency = 0.5,
+    BorderSizePixel = 0,
+    Size = UDim2.new(1, -40, 0, 1),
+    Position = UDim2.new(0, 20, 1, 0),
+})
+
+-- Lista de abas
+local TabsContainer = createInstance("ScrollingFrame", {
+    Parent = Sidebar,
+    BackgroundTransparency = 1,
+    Position = UDim2.new(0, 0, 0, 80),
+    Size = UDim2.new(1, 0, 1, -140),
+    CanvasSize = UDim2.new(0, 0, 0, 0),
+    ScrollBarThickness = 0,
+    AutomaticCanvasSize = Enum.AutomaticSize.Y,
+})
+
+createInstance("UIListLayout", {
+    Parent = TabsContainer,
+    Padding = UDim.new(0, 4),
+    SortOrder = Enum.SortOrder.LayoutOrder,
+    HorizontalAlignment = Enum.HorizontalAlignment.Center,
+})
+
+local Tabs = {}
+local TabButtons = {}
+local ActiveTab = nil
+
+local function CreateTabButton(tabId, icon, label)
+    local btn = createInstance("TextButton", {
+        Parent = TabsContainer,
+        BackgroundColor3 = T.Card,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        Size = UDim2.new(1, -20, 0, 42),
+        Text = "",
+        AutoButtonColor = false,
+        Name = "Tab_" .. tabId,
+    })
+    createInstance("UICorner", { CornerRadius = UDim.new(0, 8), Parent = btn })
+    
+    -- Indicador de ativo
+    local indicator = createInstance("Frame", {
+        Parent = btn,
+        BackgroundColor3 = T.Accent,
+        BorderSizePixel = 0,
+        Size = UDim2.new(0, 3, 0, 20),
+        Position = UDim2.new(0, 0, 0.5, -10),
+        BackgroundTransparency = 1,
+    })
+    createInstance("UICorner", { CornerRadius = UDim.new(0, 2), Parent = indicator })
+    
+    -- Ícone
+    local iconLabel = createInstance("TextLabel", {
+        Parent = btn,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(0, 24, 0, 24),
+        Position = UDim2.new(0, 16, 0.5, -12),
+        Font = Enum.Font.GothamBold,
+        Text = icon,
+        TextColor3 = T.TextDim,
+        TextSize = 14,
+    })
+    
+    -- Texto
+    local textLabel = createInstance("TextLabel", {
+        Parent = btn,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(1, -60, 1, 0),
+        Position = UDim2.new(0, 48, 0, 0),
+        Font = Enum.Font.GothamMedium,
+        Text = label,
+        TextColor3 = T.TextDim,
+        TextSize = 13,
+        TextXAlignment = Enum.TextXAlignment.Left,
+    })
+    
+    btn.MouseEnter:Connect(function()
+        if ActiveTab ~= tabId then
+            tween(btn, { BackgroundTransparency = 0.6 }, 0.15)
+        end
+    end)
+    btn.MouseLeave:Connect(function()
+        if ActiveTab ~= tabId then
+            tween(btn, { BackgroundTransparency = 1 }, 0.15)
+        end
+    end)
+    
+    return {
+        Button = btn,
+        Indicator = indicator,
+        Icon = iconLabel,
+        Text = textLabel,
+    }
+end
+
+--==============================================================
+-- Topbar
+--==============================================================
+
+local Topbar = createInstance("Frame", {
+    Parent = MainFrame,
+    BackgroundTransparency = 1,
+    Position = UDim2.new(0, 170, 0, 0),
+    Size = UDim2.new(1, -170, 0, 60),
+})
+
+-- Título da aba atual
+local TabTitle = createInstance("TextLabel", {
+    Parent = Topbar,
+    BackgroundTransparency = 1,
+    Position = UDim2.new(0, 25, 0, 0),
+    Size = UDim2.new(0, 300, 1, 0),
+    Font = Enum.Font.GothamBold,
+    Text = "Home",
+    TextColor3 = T.Text,
+    TextSize = 20,
+    TextXAlignment = Enum.TextXAlignment.Left,
+})
+
+-- Divisor
+createInstance("Frame", {
+    Parent = Topbar,
+    BackgroundColor3 = T.Border,
+    BackgroundTransparency = 0.5,
+    BorderSizePixel = 0,
+    Position = UDim2.new(0, 0, 1, -1),
+    Size = UDim2.new(1, -20, 0, 1),
+})
+
+-- Botão Minimizar
+local MinimizeBtn = createInstance("TextButton", {
+    Parent = Topbar,
+    BackgroundColor3 = T.Card,
+    BorderSizePixel = 0,
+    Position = UDim2.new(1, -80, 0.5, -16),
+    Size = UDim2.new(0, 32, 0, 32),
+    Text = "−",
+    Font = Enum.Font.GothamBold,
+    TextColor3 = T.TextDim,
+    TextSize = 18,
+    AutoButtonColor = false,
+})
+createInstance("UICorner", { CornerRadius = UDim.new(0, 8), Parent = MinimizeBtn })
+
+-- Botão Fechar
+local CloseBtn = createInstance("TextButton", {
+    Parent = Topbar,
+    BackgroundColor3 = T.Card,
+    BorderSizePixel = 0,
+    Position = UDim2.new(1, -42, 0.5, -16),
+    Size = UDim2.new(0, 32, 0, 32),
+    Text = "×",
+    Font = Enum.Font.GothamBold,
+    TextColor3 = T.TextDim,
+    TextSize = 20,
+    AutoButtonColor = false,
+})
+createInstance("UICorner", { CornerRadius = UDim.new(0, 8), Parent = CloseBtn })
+
+MinimizeBtn.MouseEnter:Connect(function()
+    tween(MinimizeBtn, { BackgroundColor3 = T.CardHover, TextColor3 = T.Text }, 0.15)
+end)
+MinimizeBtn.MouseLeave:Connect(function()
+    tween(MinimizeBtn, { BackgroundColor3 = T.Card, TextColor3 = T.TextDim }, 0.15)
+end)
+CloseBtn.MouseEnter:Connect(function()
+    tween(CloseBtn, { BackgroundColor3 = T.Danger, TextColor3 = T.Text }, 0.15)
+end)
+CloseBtn.MouseLeave:Connect(function()
+    tween(CloseBtn, { BackgroundColor3 = T.Card, TextColor3 = T.TextDim }, 0.15)
+end)
+
+--==============================================================
+-- Content Container
+--==============================================================
+
+local ContentContainer = createInstance("Frame", {
+    Parent = MainFrame,
+    BackgroundTransparency = 1,
+    Position = UDim2.new(0, 170, 0, 60),
+    Size = UDim2.new(1, -170, 1, -60),
+    ClipsDescendants = true,
+})
+
+--==============================================================
+-- Helpers de UI
+--==============================================================
+
+local function CreateSection(parent, title, height)
+    local frame = createInstance("Frame", {
+        Parent = parent,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(1, -40, 0, height or 60),
+    })
+    
+    if title then
+        createInstance("TextLabel", {
+            Parent = frame,
+            BackgroundTransparency = 1,
+            Size = UDim2.new(1, 0, 0, 20),
+            Font = Enum.Font.GothamBold,
+            Text = title,
+            TextColor3 = T.Accent,
+            TextSize = 12,
+            TextXAlignment = Enum.TextXAlignment.Left,
+        })
+    end
+    return frame
+end
+
+local function CreateCard(parent, height)
+    local card = createInstance("Frame", {
+        Parent = parent,
+        BackgroundColor3 = T.Card,
+        BackgroundTransparency = 0.1,
+        BorderSizePixel = 0,
+        Size = UDim2.new(1, 0, 0, height or 60),
+        Position = UDim2.new(0, 0, 0, 0),
+    })
+    createInstance("UICorner", { CornerRadius = UDim.new(0, 10), Parent = card })
+    createInstance("UIStroke", {
+        Parent = card,
+        Color = T.Border,
+        Thickness = 1,
+        Transparency = 0.6,
+    })
+    return card
+end
+
+local function CreateToggle(parent, label, initialState, callback)
+    local frame = createInstance("Frame", {
+        Parent = parent,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(1, 0, 0, 40),
+    })
+    
+    createInstance("TextLabel", {
+        Parent = frame,
+        BackgroundTransparency = 1,
+        Position = UDim2.new(0, 12, 0, 0),
+        Size = UDim2.new(1, -70, 1, 0),
+        Font = Enum.Font.GothamMedium,
+        Text = label,
+        TextColor3 = T.Text,
+        TextSize = 13,
+        TextXAlignment = Enum.TextXAlignment.Left,
+    })
+    
+    local state = initialState or false
+    local toggleBg = createInstance("TextButton", {
+        Parent = frame,
+        BackgroundColor3 = state and T.Accent or T.Border,
+        BorderSizePixel = 0,
+        Position = UDim2.new(1, -50, 0.5, -11),
+        Size = UDim2.new(0, 40, 0, 22),
+        Text = "",
+        AutoButtonColor = false,
+    })
+    createInstance("UICorner", { CornerRadius = UDim.new(0, 11), Parent = toggleBg })
+    
+    local knob = createInstance("Frame", {
+        Parent = toggleBg,
+        BackgroundColor3 = T.Text,
+        BorderSizePixel = 0,
+        Size = UDim2.new(0, 16, 0, 16),
+        Position = UDim2.new(0, state and 22 or 3, 0.5, -8),
+    })
+    createInstance("UICorner", { CornerRadius = UDim.new(0, 8), Parent = knob })
+    
+    toggleBg.MouseButton1Click:Connect(function()
+        state = not state
+        tween(toggleBg, { BackgroundColor3 = state and T.Accent or T.Border }, 0.2)
+        tween(knob, { Position = UDim2.new(0, state and 22 or 3, 0.5, -8) }, 0.2)
+        if callback then callback(state) end
+    end)
+    
+    return frame
+end
+
+--==============================================================
+-- Páginas das Abas
+--==============================================================
+
+local Pages = {}
+
+local function BuildHomePage()
+    local page = createInstance("ScrollingFrame", {
+        Parent = ContentContainer,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(1, 0, 1, 0),
+        CanvasSize = UDim2.new(0, 0, 0, 0),
+        AutomaticCanvasSize = Enum.AutomaticSize.Y,
+        ScrollBarThickness = 4,
+        ScrollBarImageColor3 = T.Accent,
+        BorderSizePixel = 0,
+        Visible = false,
+    })
+    createInstance("UIListLayout", {
+        Parent = page,
+        Padding = UDim.new(0, 12),
+        SortOrder = Enum.SortOrder.LayoutOrder,
+    })
+    createInstance("UIPadding", {
+        Parent = page,
+        PaddingTop = UDim.new(0, 20),
+        PaddingBottom = UDim.new(0, 20),
+        PaddingLeft = UDim.new(0, 20),
+        PaddingRight = UDim.new(0, 20),
+    })
+    
+    -- Banner
+    local banner = CreateCard(page, 140)
+    banner.BackgroundColor3 = T.AccentDark
+    banner.BackgroundTransparency = 0.4
+    createInstance("UIStroke", {
+        Parent = banner,
+        Color = T.Accent,
+        Thickness = 1,
+        Transparency = 0.5,
+    })
+    
+    createInstance("TextLabel", {
+        Parent = banner,
+        BackgroundTransparency = 1,
+        Position = UDim2.new(0, 24, 0, 24),
+        Size = UDim2.new(1, -48, 0, 32),
+        Font = Enum.Font.GothamBold,
+        Text = "The Depths of Reality",
+        TextColor3 = T.Text,
+        TextSize = 26,
+        TextXAlignment = Enum.TextXAlignment.Left,
+    })
+    
+    createInstance("TextLabel", {
+        Parent = banner,
+        BackgroundTransparency = 1,
+        Position = UDim2.new(0, 24, 0, 60),
+        Size = UDim2.new(1, -48, 0, 60),
+        Font = Enum.Font.Gotham,
+        Text = "Explore sub-realidades, sobreviva a anomalias\ne enfrente entidades perigosas em níveis anormais.",
+        TextColor3 = T.Text,
+        TextTransparency = 0.2,
+        TextSize = 13,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextYAlignment = Enum.TextYAlignment.Top,
+        TextWrapped = true,
+    })
+    
+    -- Status
+    local status = CreateCard(page, 80)
+    createInstance("TextLabel", {
+        Parent = status,
+        BackgroundTransparency = 1,
+        Position = UDim2.new(0, 20, 0, 12),
+        Size = UDim2.new(1, -40, 0, 18),
+        Font = Enum.Font.GothamBold,
+        Text = "STATUS DA INTERFACE",
+        TextColor3 = T.Accent,
+        TextSize = 11,
+        TextXAlignment = Enum.TextXAlignment.Left,
+    })
+    
+    local statusDot = createInstance("Frame", {
+        Parent = status,
+        BackgroundColor3 = T.Success,
+        BorderSizePixel = 0,
+        Position = UDim2.new(0, 20, 0, 42),
+        Size = UDim2.new(0, 10, 0, 10),
+    })
+    createInstance("UICorner", { CornerRadius = UDim.new(0, 5), Parent = statusDot })
+    
+    createInstance("TextLabel", {
+        Parent = status,
+        BackgroundTransparency = 1,
+        Position = UDim2.new(0, 40, 0, 36),
+        Size = UDim2.new(1, -60, 0, 22),
+        Font = Enum.Font.GothamMedium,
+        Text = "Ativa • v1.0.0 • Tema: " .. Config.Theme,
+        TextColor3 = T.Text,
+        TextSize = 13,
+        TextXAlignment = Enum.TextXAlignment.Left,
+    })
+    
+    -- Info futura
+    local future = CreateCard(page, 100)
+    createInstance("TextLabel", {
+        Parent = future,
+        BackgroundTransparency = 1,
+        Position = UDim2.new(0, 20, 0, 14),
+        Size = UDim2.new(1, -40, 0, 18),
+        Font = Enum.Font.GothamBold,
+        Text = "INFORMAÇÕES FUTURAS",
+        TextColor3 = T.Accent,
+        TextSize = 11,
+        TextXAlignment = Enum.TextXAlignment.Left,
+    })
+    
+    createInstance("TextLabel", {
+        Parent = future,
+        BackgroundTransparency = 1,
+        Position = UDim2.new(0, 20, 0, 40),
+        Size = UDim2.new(1, -40, 0, 50),
+        Font = Enum.Font.Gotham,
+        Text = "Espaço reservado para estatísticas do jogador,\nprogresso de exploração e informações de lore.",
+        TextColor3 = T.TextDim,
+        TextSize = 12,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextYAlignment = Enum.TextYAlignment.Top,
+        TextWrapped = true,
+    })
+    
+    Pages.Home = page
+end
+
+local function BuildCategoryPage(pageName, categories, description)
+    local page = createInstance("ScrollingFrame", {
+        Parent = ContentContainer,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(1, 0, 1, 0),
+        CanvasSize = UDim2.new(0, 0, 0, 0),
+        AutomaticCanvasSize = Enum.AutomaticSize.Y,
+        ScrollBarThickness = 4,
+        ScrollBarImageColor3 = T.Accent,
+        BorderSizePixel = 0,
+        Visible = false,
+    })
+    createInstance("UIListLayout", {
+        Parent = page,
+        Padding = UDim.new(0, 10),
+        SortOrder = Enum.SortOrder.LayoutOrder,
+    })
+    createInstance("UIPadding", {
+        Parent = page,
+        PaddingTop = UDim.new(0, 20),
+        PaddingBottom = UDim.new(0, 20),
+        PaddingLeft = UDim.new(0, 20),
+        PaddingRight = UDim.new(0, 20),
+    })
+    
+    if description then
+        local descLabel = createInstance("TextLabel", {
+            Parent = page,
+            BackgroundTransparency = 1,
+            Size = UDim2.new(1, 0, 0, 40),
+            Font = Enum.Font.Gotham,
+            Text = description,
+            TextColor3 = T.TextDim,
+            TextSize = 12,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            TextWrapped = true,
+        })
+        descLabel.LayoutOrder = 0
+    end
+    
+    for i, cat in ipairs(categories) do
+        local card = CreateCard(page, 64)
+        card.LayoutOrder = i
+        
+        -- Ícone esquerdo
+        local iconBox = createInstance("Frame", {
+            Parent = card,
+            BackgroundColor3 = T.Accent,
+            BackgroundTransparency = 0.85,
+            BorderSizePixel = 0,
+            Position = UDim2.new(0, 14, 0.5, -16),
+            Size = UDim2.new(0, 32, 0, 32),
+        })
+        createInstance("UICorner", { CornerRadius = UDim.new(0, 8), Parent = iconBox })
+        
+        createInstance("TextLabel", {
+            Parent = iconBox,
+            BackgroundTransparency = 1,
+            Size = UDim2.new(1, 0, 1, 0),
+            Font = Enum.Font.GothamBold,
+            Text = cat.icon or "•",
+            TextColor3 = T.Accent,
+            TextSize = 16,
+        })
+        
+        createInstance("TextLabel", {
+            Parent = card,
+            BackgroundTransparency = 1,
+            Position = UDim2.new(0, 58, 0, 12),
+            Size = UDim2.new(1, -120, 0, 20),
+            Font = Enum.Font.GothamBold,
+            Text = cat.name,
+            TextColor3 = T.Text,
+            TextSize = 14,
+            TextXAlignment = Enum.TextXAlignment.Left,
+        })
+        
+        createInstance("TextLabel", {
+            Parent = card,
+            BackgroundTransparency = 1,
+            Position = UDim2.new(0, 58, 0, 34),
+            Size = UDim2.new(1, -120, 0, 18),
+            Font = Enum.Font.Gotham,
+            Text = cat.desc or "Espaço reservado para informações futuras",
+            TextColor3 = T.TextDim,
+            TextSize = 11,
+            TextXAlignment = Enum.TextXAlignment.Left,
+        })
+        
+        -- Badge
+        local badge = createInstance("Frame", {
+            Parent = card,
+            BackgroundColor3 = T.Accent,
+            BackgroundTransparency = 0.8,
+            BorderSizePixel = 0,
+            Position = UDim2.new(1, -70, 0.5, -12),
+            Size = UDim2.new(0, 56, 0, 24),
+        })
+        createInstance("UICorner", { CornerRadius = UDim.new(0, 6), Parent = badge })
+        
+        createInstance("TextLabel", {
+            Parent = badge,
+            BackgroundTransparency = 1,
+            Size = UDim2.new(1, 0, 1, 0),
+            Font = Enum.Font.GothamBold,
+            Text = "EM BREVE",
+            TextColor3 = T.Accent,
+            TextSize = 9,
+        })
+        
+        card.MouseEnter:Connect(function()
+            tween(card, { BackgroundColor3 = T.CardHover }, 0.15)
+        end)
+        card.MouseLeave:Connect(function()
+            tween(card, { BackgroundColor3 = T.Card }, 0.15)
+        end)
+    end
+    
+    Pages[pageName] = page
+end
+
+local function BuildESPPAge()
+    local page = createInstance("ScrollingFrame", {
+        Parent = ContentContainer,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(1, 0, 1, 0),
+        CanvasSize = UDim2.new(0, 0, 0, 0),
+        AutomaticCanvasSize = Enum.AutomaticSize.Y,
+        ScrollBarThickness = 4,
+        ScrollBarImageColor3 = T.Accent,
+        BorderSizePixel = 0,
+        Visible = false,
+    })
+    createInstance("UIListLayout", {
+        Parent = page,
+        Padding = UDim.new(0, 10),
+        SortOrder = Enum.SortOrder.LayoutOrder,
+    })
+    createInstance("UIPadding", {
+        Parent = page,
+        PaddingTop = UDim.new(0, 20),
+        PaddingBottom = UDim.new(0, 20),
+        PaddingLeft = UDim.new(0, 20),
+        PaddingRight = UDim.new(0, 20),
+    })
+    
+    -- Aviso
+    local notice = CreateCard(page, 50)
+    notice.BackgroundColor3 = T.Warning
+    notice.BackgroundTransparency = 0.85
+    createInstance("UIStroke", { Parent = notice, Color = T.Warning, Thickness = 1, Transparency = 0.5 })
+    createInstance("TextLabel", {
+        Parent = notice,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(1, -24, 1, 0),
+        Position = UDim2.new(0, 12, 0, 0),
+        Font = Enum.Font.GothamMedium,
+        Text = "⚠  Estrutura visual apenas — funcionalidades serão implementadas em breve.",
+        TextColor3 = T.Warning,
+        TextSize = 12,
+        TextXAlignment = Enum.TextXAlignment.Left,
+    })
+    
+    local groups = {
+        { name = "Jogadores", icon = "P", toggles = { "Mostrar Jogadores", "Nome", "Distância", "Health Bar", "Box" } },
+        { name = "Entidades", icon = "E", toggles = { "Mostrar Entidades", "Nome", "Distância", "Tipo", "Box" } },
+        { name = "Bosses", icon = "B", toggles = { "Mostrar Bosses", "Nome", "Distância", "Health Bar", "Prioridade" } },
+        { name = "Itens", icon = "I", toggles = { "Mostrar Itens", "Nome", "Distância", "Raridade", "Ícone" } },
+    }
+    
+    for _, group in ipairs(groups) do
+        local header = createInstance("TextLabel", {
+            Parent = page,
+            BackgroundTransparency = 1,
+            Size = UDim2.new(1, 0, 0, 22),
+            Font = Enum.Font.GothamBold,
+            Text = group.icon .. "  " .. group.name:upper(),
+            TextColor3 = T.Accent,
+            TextSize = 11,
+            TextXAlignment = Enum.TextXAlignment.Left,
+        })
+        
+        local card = CreateCard(page, #group.toggles * 40 + 16)
+        local layout = createInstance("UIListLayout", {
+            Parent = card,
+            Padding = UDim.new(0, 4),
+            SortOrder = Enum.SortOrder.LayoutOrder,
+        })
+        createInstance("UIPadding", {
+            Parent = card,
+            PaddingTop = UDim.new(0, 8),
+            PaddingBottom = UDim.new(0, 8),
+            PaddingLeft = UDim.new(0, 4),
+            PaddingRight = UDim.new(0, 8),
+        })
+        
+        for _, toggleLabel in ipairs(group.toggles) do
+            CreateToggle(card, toggleLabel, false, function(state)
+                -- Placeholder — implementação futura
+            end)
+        end
+    end
+    
+    Pages.ESP = page
+end
+
+local function BuildSettingsPage()
+    local page = createInstance("ScrollingFrame", {
+        Parent = ContentContainer,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(1, 0, 1, 0),
+        CanvasSize = UDim2.new(0, 0, 0, 0),
+        AutomaticCanvasSize = Enum.AutomaticSize.Y,
+        ScrollBarThickness = 4,
+        ScrollBarImageColor3 = T.Accent,
+        BorderSizePixel = 0,
+        Visible = false,
+    })
+    createInstance("UIListLayout", {
+        Parent = page,
+        Padding = UDim.new(0, 10),
+        SortOrder = Enum.SortOrder.LayoutOrder,
+    })
+    createInstance("UIPadding", {
+        Parent = page,
+        PaddingTop = UDim.new(0, 20),
+        PaddingBottom = UDim.new(0, 20),
+        PaddingLeft = UDim.new(0, 20),
+        PaddingRight = UDim.new(0, 20),
+    })
+    
+    -- Tema
+    local themeCard = CreateCard(page, 120)
+    createInstance("TextLabel", {
+        Parent = themeCard,
+        BackgroundTransparency = 1,
+        Position = UDim2.new(0, 16, 0, 12),
+        Size = UDim2.new(1, -32, 0, 18),
+        Font = Enum.Font.GothamBold,
+        Text = "TEMA",
+        TextColor3 = T.Accent,
+        TextSize = 11,
+        TextXAlignment = Enum.TextXAlignment.Left,
+    })
+    
+    local themeNames = { "Dark", "Midnight", "Crimson" }
+    local themeButtons = {}
+    for i, name in ipairs(themeNames) do
+        local btn = createInstance("TextButton", {
+            Parent = themeCard,
+            BackgroundColor3 = Themes[name].Background,
+            BorderSizePixel = 0,
+            Position = UDim2.new(0, 16 + (i - 1) * 110, 0, 44),
+            Size = UDim2.new(0, 100, 0, 60),
+            Text = name,
+            Font = Enum.Font.GothamBold,
+           
